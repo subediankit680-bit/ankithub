@@ -1,0 +1,1684 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AnkitHub — Personal Command Center</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #f0ebe3;
+  --bg2: #e8e0d4;
+  --bg3: #ddd5c8;
+  --card: #faf7f2;
+  --card2: #f5f0e8;
+  --accent: #c8502a;
+  --accent2: #e8835a;
+  --accent3: #2a6e8c;
+  --accent4: #3aab7a;
+  --accent5: #d4a017;
+  --text: #1a1410;
+  --text2: #5a4a3a;
+  --text3: #8a7a6a;
+  --border: #d5c9b8;
+  --shadow: rgba(60,40,20,0.12);
+  --red: #c8502a;
+  --green: #3aab7a;
+  --blue: #2a6e8c;
+  --yellow: #d4a017;
+  --purple: #7a4a8c;
+}
+
+* { margin:0; padding:0; box-sizing:border-box; }
+
+body {
+  font-family: 'DM Sans', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* ─── ANIMATED BACKGROUND ─── */
+body::before {
+  content:'';
+  position:fixed;
+  inset:0;
+  background:
+    radial-gradient(ellipse 800px 600px at 10% 20%, rgba(200,80,42,0.06) 0%, transparent 60%),
+    radial-gradient(ellipse 600px 500px at 90% 80%, rgba(42,110,140,0.06) 0%, transparent 60%),
+    radial-gradient(ellipse 500px 400px at 50% 50%, rgba(212,160,23,0.04) 0%, transparent 60%);
+  pointer-events:none;
+  z-index:0;
+  animation: bgPulse 8s ease-in-out infinite alternate;
+}
+@keyframes bgPulse {
+  0% { opacity:0.7; }
+  100% { opacity:1; }
+}
+
+/* ─── OVERLAY / MODAL ─── */
+#lockScreen {
+  position:fixed; inset:0; z-index:9999;
+  background: linear-gradient(135deg, #1a1410 0%, #2d2018 50%, #1a1410 100%);
+  display:flex; align-items:center; justify-content:center;
+  flex-direction:column; gap:24px;
+}
+#lockScreen.hidden { display:none; }
+
+.lock-logo {
+  font-family:'Syne',sans-serif; font-size:52px; font-weight:800;
+  background: linear-gradient(135deg, #c8502a, #e8835a, #d4a017);
+  -webkit-background-clip:text; -webkit-text-fill-color:transparent;
+  animation: logoGlow 2s ease-in-out infinite alternate;
+}
+@keyframes logoGlow {
+  0% { filter:brightness(1); }
+  100% { filter:brightness(1.3) drop-shadow(0 0 20px rgba(200,80,42,0.5)); }
+}
+
+.lock-subtitle { color:#8a7a6a; font-size:14px; letter-spacing:3px; text-transform:uppercase; }
+
+.lock-btns { display:flex; gap:16px; margin-top:12px; }
+.lock-btn {
+  padding:14px 32px; border-radius:12px; border:none; cursor:pointer;
+  font-family:'DM Sans',sans-serif; font-size:15px; font-weight:500;
+  transition:all 0.3s ease; position:relative; overflow:hidden;
+}
+.lock-btn::before {
+  content:''; position:absolute; inset:0;
+  background:rgba(255,255,255,0.1);
+  transform:translateX(-100%);
+  transition:transform 0.3s ease;
+}
+.lock-btn:hover::before { transform:translateX(0); }
+.lock-btn.edit {
+  background: linear-gradient(135deg, #c8502a, #e8835a);
+  color:#fff;
+  box-shadow: 0 4px 20px rgba(200,80,42,0.4);
+}
+.lock-btn.view {
+  background:rgba(255,255,255,0.08);
+  color:#e8e0d4;
+  border:1px solid rgba(255,255,255,0.15);
+}
+.lock-btn:hover { transform:translateY(-2px); }
+
+.pass-modal {
+  position:fixed; inset:0; z-index:10000;
+  background:rgba(0,0,0,0.7); backdrop-filter:blur(8px);
+  display:flex; align-items:center; justify-content:center;
+  opacity:0; pointer-events:none; transition:all 0.3s ease;
+}
+.pass-modal.show { opacity:1; pointer-events:all; }
+.pass-box {
+  background:var(--card); border-radius:20px; padding:40px;
+  width:360px; box-shadow:0 24px 80px rgba(0,0,0,0.3);
+  transform:translateY(20px); transition:transform 0.3s ease;
+  border:1px solid var(--border);
+}
+.pass-modal.show .pass-box { transform:translateY(0); }
+.pass-box h3 { font-family:'Syne',sans-serif; font-size:22px; margin-bottom:8px; }
+.pass-box p { color:var(--text3); font-size:13px; margin-bottom:24px; }
+.pass-input {
+  width:100%; padding:12px 16px; border:2px solid var(--border);
+  border-radius:10px; font-family:'DM Sans',sans-serif; font-size:15px;
+  background:var(--bg); color:var(--text); outline:none;
+  transition:border-color 0.2s;
+}
+.pass-input:focus { border-color:var(--accent); }
+.pass-error { color:#c8502a; font-size:13px; margin-top:8px; display:none; }
+.pass-btns { display:flex; gap:10px; margin-top:16px; }
+.btn-primary {
+  flex:1; padding:12px; background:var(--accent); color:#fff;
+  border:none; border-radius:10px; cursor:pointer;
+  font-family:'DM Sans',sans-serif; font-size:15px; font-weight:500;
+  transition:all 0.2s;
+}
+.btn-primary:hover { background:var(--accent2); transform:translateY(-1px); }
+.btn-cancel {
+  padding:12px 20px; background:var(--bg2); border:none; border-radius:10px;
+  cursor:pointer; font-size:15px; color:var(--text2); transition:all 0.2s;
+}
+.btn-cancel:hover { background:var(--bg3); }
+
+/* ─── MAIN LAYOUT ─── */
+#app { display:none; flex-direction:column; min-height:100vh; position:relative; z-index:1; }
+#app.show { display:flex; animation:fadeInApp 0.6s ease; }
+@keyframes fadeInApp {
+  from { opacity:0; transform:translateY(10px); }
+  to { opacity:1; transform:translateY(0); }
+}
+
+/* ─── TOP BAR ─── */
+.topbar {
+  height:64px; background:var(--card); border-bottom:1px solid var(--border);
+  display:flex; align-items:center; padding:0 24px; gap:20px;
+  position:sticky; top:0; z-index:100;
+  box-shadow:0 2px 20px var(--shadow);
+}
+.topbar-logo {
+  font-family:'Syne',sans-serif; font-size:22px; font-weight:800;
+  background:linear-gradient(135deg, var(--accent), var(--accent5));
+  -webkit-background-clip:text; -webkit-text-fill-color:transparent;
+  white-space:nowrap;
+}
+.topbar-nav { display:flex; gap:4px; flex:1; overflow-x:auto; padding-bottom:2px; }
+.topbar-nav::-webkit-scrollbar { display:none; }
+.nav-btn {
+  padding:7px 14px; border-radius:8px; border:none; cursor:pointer;
+  font-family:'DM Sans',sans-serif; font-size:13px; font-weight:500;
+  background:transparent; color:var(--text2);
+  transition:all 0.2s; white-space:nowrap;
+  display:flex; align-items:center; gap:6px;
+}
+.nav-btn:hover { background:var(--bg2); color:var(--text); }
+.nav-btn.active { background:var(--accent); color:#fff; }
+
+.topbar-right { display:flex; align-items:center; gap:12px; }
+.mode-badge {
+  padding:4px 12px; border-radius:20px; font-size:12px; font-weight:600;
+  letter-spacing:0.5px;
+}
+.mode-badge.edit { background:rgba(200,80,42,0.15); color:var(--accent); }
+.mode-badge.view { background:rgba(42,110,140,0.15); color:var(--accent3); }
+.exit-btn {
+  padding:7px 14px; background:var(--bg2); border:1px solid var(--border);
+  border-radius:8px; cursor:pointer; font-size:13px; color:var(--text2);
+  transition:all 0.2s;
+}
+.exit-btn:hover { background:var(--bg3); }
+
+/* ─── CONTENT AREA ─── */
+.content { flex:1; padding:24px; max-width:1400px; margin:0 auto; width:100%; }
+
+.page { display:none; animation:pageIn 0.4s ease; }
+.page.active { display:block; }
+@keyframes pageIn {
+  from { opacity:0; transform:translateY(8px); }
+  to { opacity:1; transform:translateY(0); }
+}
+
+/* ─── PAGE HEADER ─── */
+.page-header { margin-bottom:28px; }
+.page-title {
+  font-family:'Syne',sans-serif; font-size:32px; font-weight:800;
+  color:var(--text); line-height:1.1;
+}
+.page-title span { color:var(--accent); }
+.page-sub { color:var(--text3); font-size:14px; margin-top:6px; }
+
+/* ─── CARDS ─── */
+.card {
+  background:var(--card); border-radius:16px; padding:24px;
+  border:1px solid var(--border); box-shadow:0 2px 16px var(--shadow);
+  transition:all 0.3s ease;
+}
+.card:hover { box-shadow:0 4px 28px var(--shadow); }
+.card-title {
+  font-family:'Syne',sans-serif; font-size:16px; font-weight:700;
+  margin-bottom:16px; display:flex; align-items:center; gap:8px;
+}
+.card-icon { font-size:20px; }
+
+/* ─── GRID LAYOUTS ─── */
+.grid-2 { display:grid; grid-template-columns:1fr 1fr; gap:20px; }
+.grid-3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:20px; }
+.grid-4 { display:grid; grid-template-columns:repeat(4,1fr); gap:16px; }
+@media(max-width:900px) {
+  .grid-4,.grid-3 { grid-template-columns:1fr 1fr; }
+  .grid-2 { grid-template-columns:1fr; }
+}
+@media(max-width:600px) {
+  .grid-4,.grid-3,.grid-2 { grid-template-columns:1fr; }
+}
+
+/* ─── STAT CARDS ─── */
+.stat-card {
+  background:var(--card); border-radius:14px; padding:20px;
+  border:1px solid var(--border); position:relative; overflow:hidden;
+  transition:all 0.3s ease;
+}
+.stat-card::before {
+  content:''; position:absolute; top:0; right:0;
+  width:80px; height:80px; border-radius:0 14px 0 80px;
+  opacity:0.12;
+}
+.stat-card.red::before { background:var(--red); }
+.stat-card.green::before { background:var(--green); }
+.stat-card.blue::before { background:var(--blue); }
+.stat-card.yellow::before { background:var(--yellow); }
+.stat-card:hover { transform:translateY(-2px); box-shadow:0 8px 30px var(--shadow); }
+.stat-label { font-size:12px; color:var(--text3); text-transform:uppercase; letter-spacing:1px; margin-bottom:8px; }
+.stat-value { font-family:'Syne',sans-serif; font-size:28px; font-weight:800; }
+.stat-value.red { color:var(--red); }
+.stat-value.green { color:var(--green); }
+.stat-value.blue { color:var(--blue); }
+.stat-value.yellow { color:var(--yellow); }
+.stat-sub { font-size:12px; color:var(--text3); margin-top:4px; }
+
+/* ─── ALERT BANNER ─── */
+.alert-banner {
+  border-radius:12px; padding:14px 20px;
+  display:flex; align-items:center; gap:12px;
+  margin-bottom:16px; animation:alertPulse 2s ease-in-out infinite;
+}
+@keyframes alertPulse {
+  0%,100% { box-shadow:0 0 0 0 rgba(200,80,42,0.3); }
+  50% { box-shadow:0 0 0 6px rgba(200,80,42,0); }
+}
+.alert-banner.danger { background:rgba(200,80,42,0.1); border:1px solid rgba(200,80,42,0.3); }
+.alert-banner.warning { background:rgba(212,160,23,0.1); border:1px solid rgba(212,160,23,0.3); }
+.alert-banner.success { background:rgba(58,171,122,0.1); border:1px solid rgba(58,171,122,0.3); }
+.alert-icon { font-size:22px; }
+.alert-msg { font-size:14px; color:var(--text); }
+.alert-msg strong { font-weight:600; }
+
+/* ─── FORMS ─── */
+.form-group { margin-bottom:16px; }
+.form-label { font-size:13px; font-weight:500; color:var(--text2); margin-bottom:6px; display:block; }
+.form-input, .form-select, .form-textarea {
+  width:100%; padding:10px 14px; border:1.5px solid var(--border);
+  border-radius:10px; font-family:'DM Sans',sans-serif; font-size:14px;
+  background:var(--bg); color:var(--text); outline:none;
+  transition:border-color 0.2s;
+}
+.form-input:focus, .form-select:focus, .form-textarea:focus { border-color:var(--accent); }
+.form-textarea { resize:vertical; min-height:100px; }
+.form-row { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+
+/* ─── BUTTONS ─── */
+.btn {
+  padding:9px 18px; border-radius:9px; border:none; cursor:pointer;
+  font-family:'DM Sans',sans-serif; font-size:14px; font-weight:500;
+  transition:all 0.2s; display:inline-flex; align-items:center; gap:6px;
+}
+.btn-sm { padding:6px 12px; font-size:13px; border-radius:7px; }
+.btn-accent { background:var(--accent); color:#fff; }
+.btn-accent:hover { background:var(--accent2); transform:translateY(-1px); }
+.btn-green { background:var(--green); color:#fff; }
+.btn-green:hover { opacity:0.9; transform:translateY(-1px); }
+.btn-blue { background:var(--blue); color:#fff; }
+.btn-blue:hover { opacity:0.9; transform:translateY(-1px); }
+.btn-ghost { background:var(--bg2); color:var(--text2); border:1px solid var(--border); }
+.btn-ghost:hover { background:var(--bg3); }
+.btn-danger { background:rgba(200,80,42,0.1); color:var(--red); border:1px solid rgba(200,80,42,0.2); }
+.btn-danger:hover { background:rgba(200,80,42,0.2); }
+
+/* ─── TABLE ─── */
+.table-wrap { overflow-x:auto; }
+table { width:100%; border-collapse:collapse; font-size:14px; }
+th { padding:10px 14px; text-align:left; font-size:12px; font-weight:600; color:var(--text3); text-transform:uppercase; letter-spacing:0.5px; border-bottom:2px solid var(--border); }
+td { padding:12px 14px; border-bottom:1px solid var(--border); color:var(--text); }
+tr:last-child td { border-bottom:none; }
+tr:hover td { background:var(--bg2); }
+
+/* ─── BADGE ─── */
+.badge {
+  display:inline-flex; align-items:center; padding:3px 10px;
+  border-radius:20px; font-size:12px; font-weight:500;
+}
+.badge-red { background:rgba(200,80,42,0.12); color:var(--red); }
+.badge-green { background:rgba(58,171,122,0.12); color:var(--green); }
+.badge-blue { background:rgba(42,110,140,0.12); color:var(--blue); }
+.badge-yellow { background:rgba(212,160,23,0.12); color:var(--yellow); }
+.badge-purple { background:rgba(122,74,140,0.12); color:var(--purple); }
+
+/* ─── PROGRESS BAR ─── */
+.progress-bar { height:8px; background:var(--bg3); border-radius:4px; overflow:hidden; }
+.progress-fill {
+  height:100%; border-radius:4px; transition:width 1s ease;
+  position:relative; overflow:hidden;
+}
+.progress-fill::after {
+  content:''; position:absolute; top:0; left:-100%;
+  width:100%; height:100%;
+  background:linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
+  animation:shimmer 2s infinite;
+}
+@keyframes shimmer { to { left:200%; } }
+.progress-fill.green { background:linear-gradient(90deg, var(--green), #5dd4a0); }
+.progress-fill.blue { background:linear-gradient(90deg, var(--blue), #5aafc8); }
+.progress-fill.red { background:linear-gradient(90deg, var(--red), var(--accent2)); }
+.progress-fill.yellow { background:linear-gradient(90deg, var(--yellow), #f0c040); }
+
+/* ─── CHART (Pure CSS) ─── */
+.bar-chart { display:flex; align-items:flex-end; gap:8px; height:120px; padding:8px 0; }
+.bar-item { flex:1; display:flex; flex-direction:column; align-items:center; gap:4px; }
+.bar { width:100%; border-radius:4px 4px 0 0; transition:height 1s ease; position:relative; cursor:pointer; }
+.bar::before {
+  content:attr(data-val);
+  position:absolute; top:-24px; left:50%; transform:translateX(-50%);
+  font-size:11px; color:var(--text3); white-space:nowrap; opacity:0;
+  transition:opacity 0.2s;
+}
+.bar:hover::before { opacity:1; }
+.bar-label { font-size:11px; color:var(--text3); text-align:center; }
+
+/* ─── SPARKLINE ─── */
+.sparkline { display:flex; align-items:flex-end; gap:3px; height:40px; }
+.spark { flex:1; border-radius:2px 2px 0 0; min-width:4px; }
+
+/* ─── TIMETABLE ─── */
+.sem-tabs { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:20px; }
+.sem-tab {
+  padding:8px 18px; border-radius:30px; border:1.5px solid var(--border);
+  cursor:pointer; font-size:13px; font-weight:500; transition:all 0.2s;
+  background:var(--card);
+}
+.sem-tab.active { background:var(--accent3); color:#fff; border-color:var(--accent3); }
+.sem-tab:hover:not(.active) { border-color:var(--accent3); color:var(--accent3); }
+
+.subject-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(280px, 1fr)); gap:16px; }
+.subject-card {
+  background:var(--card2); border-radius:14px; padding:18px;
+  border:1px solid var(--border); transition:all 0.3s;
+  position:relative; overflow:hidden;
+}
+.subject-card::before {
+  content:''; position:absolute; left:0; top:0; bottom:0; width:4px;
+  border-radius:4px 0 0 4px;
+}
+.subject-card.theory::before { background:var(--blue); }
+.subject-card.lab::before { background:var(--green); }
+.subject-card.elective::before { background:var(--purple); }
+.subject-code { font-family:'JetBrains Mono',monospace; font-size:11px; color:var(--text3); margin-bottom:6px; }
+.subject-name { font-weight:600; font-size:15px; margin-bottom:8px; }
+.subject-meta { display:flex; gap:8px; flex-wrap:wrap; }
+
+/* ─── NOTES ─── */
+.notes-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(260px, 1fr)); gap:16px; }
+.note-card {
+  border-radius:14px; padding:20px; border:1px solid var(--border);
+  transition:all 0.3s; cursor:pointer; position:relative;
+}
+.note-card:hover { transform:translateY(-3px); box-shadow:0 8px 30px var(--shadow); }
+.note-date { font-size:11px; color:var(--text3); margin-bottom:8px; }
+.note-title { font-weight:600; font-size:15px; margin-bottom:8px; }
+.note-preview { font-size:13px; color:var(--text2); line-height:1.5; }
+.note-tag { position:absolute; top:16px; right:16px; }
+
+.note-colors { display:flex; gap:8px; margin-bottom:12px; }
+.color-dot {
+  width:20px; height:20px; border-radius:50%; cursor:pointer;
+  border:2px solid transparent; transition:all 0.2s;
+}
+.color-dot.active { border-color:var(--text); transform:scale(1.2); }
+
+/* ─── PROJECT CARDS ─── */
+.project-card {
+  background:var(--card); border-radius:16px; padding:22px;
+  border:1px solid var(--border); transition:all 0.3s;
+}
+.project-card:hover { box-shadow:0 6px 28px var(--shadow); }
+.project-top { display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:12px; }
+.project-name { font-family:'Syne',sans-serif; font-size:18px; font-weight:700; }
+.project-percent { font-family:'JetBrains Mono',monospace; font-size:24px; font-weight:600; color:var(--accent); }
+.project-desc { font-size:13px; color:var(--text2); margin-bottom:14px; line-height:1.5; }
+.project-tags { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:14px; }
+.project-footer { display:flex; justify-content:space-between; align-items:center; }
+
+/* ─── EMPTY STATE ─── */
+.empty {
+  text-align:center; padding:60px 20px; color:var(--text3);
+}
+.empty-icon { font-size:48px; margin-bottom:12px; opacity:0.5; }
+.empty-msg { font-size:15px; }
+
+/* ─── TOAST ─── */
+#toast {
+  position:fixed; bottom:24px; right:24px; z-index:9998;
+  background:var(--text); color:#fff; padding:12px 20px;
+  border-radius:10px; font-size:14px;
+  transform:translateY(80px); opacity:0; transition:all 0.3s ease;
+  box-shadow:0 8px 30px rgba(0,0,0,0.2);
+}
+#toast.show { transform:translateY(0); opacity:1; }
+
+/* ─── MODAL ─── */
+.modal {
+  position:fixed; inset:0; z-index:1000;
+  background:rgba(0,0,0,0.5); backdrop-filter:blur(6px);
+  display:flex; align-items:center; justify-content:center;
+  opacity:0; pointer-events:none; transition:all 0.3s;
+}
+.modal.show { opacity:1; pointer-events:all; }
+.modal-box {
+  background:var(--card); border-radius:20px; padding:32px;
+  width:min(540px, 95vw); max-height:85vh; overflow-y:auto;
+  box-shadow:0 24px 80px rgba(0,0,0,0.3);
+  transform:translateY(20px) scale(0.97); transition:all 0.3s;
+  border:1px solid var(--border);
+}
+.modal.show .modal-box { transform:translateY(0) scale(1); }
+.modal-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:24px; }
+.modal-title { font-family:'Syne',sans-serif; font-size:22px; font-weight:700; }
+.modal-close { width:32px; height:32px; border-radius:50%; border:none; background:var(--bg2); cursor:pointer; font-size:18px; color:var(--text2); transition:all 0.2s; }
+.modal-close:hover { background:var(--bg3); }
+
+/* ─── SCROLLBAR ─── */
+::-webkit-scrollbar { width:6px; height:6px; }
+::-webkit-scrollbar-track { background:transparent; }
+::-webkit-scrollbar-thumb { background:var(--border); border-radius:3px; }
+::-webkit-scrollbar-thumb:hover { background:var(--text3); }
+
+/* ─── SEPARATOR ─── */
+.sep { height:1px; background:var(--border); margin:20px 0; }
+
+/* ─── MISC UTILS ─── */
+.flex { display:flex; }
+.flex-center { display:flex; align-items:center; }
+.flex-between { display:flex; align-items:center; justify-content:space-between; }
+.gap-8 { gap:8px; }
+.gap-12 { gap:12px; }
+.mt-16 { margin-top:16px; }
+.mt-20 { margin-top:20px; }
+.mb-16 { margin-bottom:16px; }
+.text-sm { font-size:13px; }
+.text-xs { font-size:11px; }
+.text-muted { color:var(--text3); }
+.mono { font-family:'JetBrains Mono',monospace; }
+.bold { font-weight:700; }
+.w-full { width:100%; }
+
+/* view mode */
+.edit-only { display:none; }
+body.edit-mode .edit-only { display:initial; }
+body.edit-mode .edit-only.flex { display:flex; }
+body.edit-mode .edit-only.grid { display:grid; }
+
+/* ─── LOADING ─── */
+.spin {
+  display:inline-block; width:16px; height:16px;
+  border:2px solid rgba(255,255,255,0.3); border-top-color:#fff;
+  border-radius:50%; animation:spin 0.8s linear infinite;
+}
+@keyframes spin { to { transform:rotate(360deg); } }
+
+/* Dashboard donut */
+.donut-wrap { position:relative; display:inline-block; }
+.donut-center { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; }
+.donut-pct { font-family:'Syne',sans-serif; font-size:22px; font-weight:800; }
+.donut-lbl { font-size:11px; color:var(--text3); }
+
+/* Transaction history lines */
+.txn-item {
+  display:flex; align-items:center; justify-content:space-between;
+  padding:12px 0; border-bottom:1px solid var(--border);
+  transition:background 0.2s; border-radius:8px; padding:10px 12px;
+}
+.txn-item:hover { background:var(--bg2); }
+.txn-left { display:flex; align-items:center; gap:12px; }
+.txn-icon {
+  width:40px; height:40px; border-radius:10px;
+  display:flex; align-items:center; justify-content:center; font-size:18px;
+}
+.txn-name { font-weight:500; font-size:14px; }
+.txn-date { font-size:12px; color:var(--text3); }
+.txn-amt { font-family:'JetBrains Mono',monospace; font-weight:600; font-size:15px; }
+.txn-amt.expense { color:var(--red); }
+.txn-amt.income { color:var(--green); }
+
+/* category pills */
+.cat-pill {
+  padding:4px 12px; border-radius:20px; font-size:12px; cursor:pointer;
+  border:1.5px solid var(--border); transition:all 0.2s;
+}
+.cat-pill.active { border-color:currentColor; }
+
+/* ─── STUDY TIMER ─── */
+.timer-display {
+  font-family:'JetBrains Mono',monospace; font-size:48px; font-weight:600;
+  color:var(--accent); text-align:center; padding:20px;
+  background:var(--bg2); border-radius:16px; letter-spacing:4px;
+}
+
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+</head>
+<body>
+
+<!-- LOCK SCREEN -->
+<div id="lockScreen">
+  <div class="lock-logo">⬡ AnkitHub</div>
+  <div class="lock-subtitle">Personal Command Center</div>
+  <div class="lock-btns">
+    <button class="lock-btn edit" onclick="showPassModal()">🔒 Edit Mode</button>
+    <button class="lock-btn view" onclick="enterApp('view')">👁 View Only</button>
+  </div>
+  <div style="margin-top:8px;color:#6a5a4a;font-size:13px;text-align:center;">
+    💾 After entering, use <strong style="color:#e8835a;">💾 Save Excel</strong> to export all data as .xlsx file<br>
+    📂 Use <strong style="color:#e8835a;">📂 Load Excel</strong> to import your saved .xlsx next time
+  </div>
+</div>
+
+<!-- PASSWORD MODAL -->
+<div class="pass-modal" id="passModal">
+  <div class="pass-box">
+    <h3>🔐 Editor Access</h3>
+    <p>Enter your password to unlock edit mode</p>
+    <input class="pass-input" type="password" id="passInput" placeholder="Enter password..." onkeydown="if(event.key==='Enter') checkPass()">
+    <div class="pass-error" id="passError">❌ Incorrect password. Try again.</div>
+    <div class="pass-btns">
+      <button class="btn-primary" onclick="checkPass()">Unlock</button>
+      <button class="btn-cancel" onclick="closePassModal()">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- MAIN APP -->
+<div id="app">
+  <!-- TOP BAR -->
+  <div class="topbar">
+    <div class="topbar-logo">⬡ AnkitHub</div>
+    <nav class="topbar-nav">
+      <button class="nav-btn active" onclick="showPage('dashboard',this)">🏠 Dashboard</button>
+      <button class="nav-btn" onclick="showPage('finance',this)">💰 Finance</button>
+      <button class="nav-btn" onclick="showPage('timetable',this)">📚 Timetable</button>
+      <button class="nav-btn" onclick="showPage('progress',this)">📊 Progress</button>
+      <button class="nav-btn" onclick="showPage('projects',this)">🚀 Projects</button>
+      <button class="nav-btn" onclick="showPage('notes',this)">📝 Notes</button>
+    </nav>
+    <div class="topbar-right">
+      <span id="saveIndicator" style="font-size:12px;color:var(--text3);white-space:nowrap;"></span>
+      <button class="exit-btn edit-only" onclick="loadFromFile()" title="Load data from your laptop">📂 Open File</button>
+      <button class="exit-btn edit-only" onclick="saveToFile()" title="Save data to your laptop" style="background:var(--accent);color:#fff;border-color:var(--accent);">💾 Save File</button>
+      <span class="mode-badge" id="modeBadge">VIEW</span>
+      <button class="exit-btn" onclick="exitApp()">Exit</button>
+    </div>
+  </div>
+
+  <div class="content">
+
+    <!-- ════ DASHBOARD ════ -->
+    <div class="page active" id="page-dashboard">
+      <div class="page-header">
+        <div class="page-title">Good day, <span>Ankit</span> 👋</div>
+        <div class="page-sub" id="dateDisplay"></div>
+      </div>
+
+      <!-- alerts -->
+      <div id="alertArea"></div>
+
+      <!-- stat cards -->
+      <div class="grid-4 mb-16" style="margin-bottom:20px;">
+        <div class="stat-card red">
+          <div class="stat-label">Monthly Expenses</div>
+          <div class="stat-value red" id="dash-expenses">Rs. 0</div>
+          <div class="stat-sub">This month</div>
+        </div>
+        <div class="stat-card green">
+          <div class="stat-label">Monthly Income</div>
+          <div class="stat-value green" id="dash-income">Rs. 0</div>
+          <div class="stat-sub">This month</div>
+        </div>
+        <div class="stat-card blue">
+          <div class="stat-label">Active Projects</div>
+          <div class="stat-value blue" id="dash-projects">0</div>
+          <div class="stat-sub">In progress</div>
+        </div>
+        <div class="stat-card yellow">
+          <div class="stat-label">Notes Saved</div>
+          <div class="stat-value yellow" id="dash-notes">0</div>
+          <div class="stat-sub">Total entries</div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <!-- Recent Transactions -->
+        <div class="card">
+          <div class="card-title"><span class="card-icon">💸</span> Recent Transactions</div>
+          <div id="dash-txn-list"><div class="empty"><div class="empty-icon">💳</div><div class="empty-msg">No transactions yet</div></div></div>
+        </div>
+        <!-- Spending by category -->
+        <div class="card">
+          <div class="card-title"><span class="card-icon">📈</span> Spending Overview (Last 7 months)</div>
+          <div class="bar-chart" id="spendChart" style="height:140px;"></div>
+          <div style="margin-top:12px;">
+            <div class="flex-between text-sm text-muted"><span>Balance</span><span class="mono bold" id="dash-balance" style="color:var(--text)">Rs. 0</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- projects mini -->
+      <div class="card mt-20">
+        <div class="card-title"><span class="card-icon">🚀</span> Project Snapshot</div>
+        <div id="dash-projects-list"><div class="empty"><div class="empty-icon">📁</div><div class="empty-msg">No projects yet</div></div></div>
+      </div>
+    </div>
+
+    <!-- ════ FINANCE ════ -->
+    <div class="page" id="page-finance">
+      <div class="page-header">
+        <div class="flex-between">
+          <div>
+            <div class="page-title">💰 Finance <span>Tracker</span></div>
+            <div class="page-sub">Track every rupee, stay in control</div>
+          </div>
+          <button class="btn btn-accent edit-only" onclick="openModal('addTxnModal')">+ Add Transaction</button>
+        </div>
+      </div>
+
+      <!-- summary row -->
+      <div class="grid-3 mb-16" style="margin-bottom:20px;">
+        <div class="stat-card green">
+          <div class="stat-label">Total Income</div>
+          <div class="stat-value green" id="fin-income">Rs. 0</div>
+        </div>
+        <div class="stat-card red">
+          <div class="stat-label">Total Expense</div>
+          <div class="stat-value red" id="fin-expense">Rs. 0</div>
+        </div>
+        <div class="stat-card blue">
+          <div class="stat-label">Net Balance</div>
+          <div class="stat-value blue" id="fin-balance">Rs. 0</div>
+        </div>
+      </div>
+
+      <!-- filter + list -->
+      <div class="card">
+        <div class="flex-between mb-16" style="margin-bottom:16px; flex-wrap:wrap; gap:10px;">
+          <div class="flex gap-8" style="flex-wrap:wrap;">
+            <button class="cat-pill active" style="color:var(--text)" onclick="filterTxn('all',this)">All</button>
+            <button class="cat-pill" style="color:var(--red)" onclick="filterTxn('expense',this)">Expense</button>
+            <button class="cat-pill" style="color:var(--green)" onclick="filterTxn('income',this)">Income</button>
+          </div>
+          <input class="form-input" style="width:200px;" placeholder="Search..." oninput="searchTxn(this.value)">
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr>
+              <th>Category</th><th>Description</th><th>Date</th><th>Type</th><th>Amount</th>
+              <th class="edit-only">Action</th>
+            </tr></thead>
+            <tbody id="txnTable"></tbody>
+          </table>
+          <div id="txnEmpty" class="empty" style="display:none;"><div class="empty-icon">💳</div><div class="empty-msg">No transactions found</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ════ TIMETABLE ════ -->
+    <div class="page" id="page-timetable">
+      <div class="page-header">
+        <div class="page-title">📚 IT Engineering <span>Timetable</span></div>
+        <div class="page-sub">Pokhara University — 2nd to 8th Semester</div>
+      </div>
+
+      <div class="sem-tabs" id="semTabs"></div>
+
+      <div class="card">
+        <div class="flex-between mb-16" style="margin-bottom:16px;">
+          <div class="card-title" id="semTitle" style="margin-bottom:0">Semester Subjects</div>
+          <button class="btn btn-blue edit-only btn-sm" onclick="openAddSubjectModal()">+ Add Subject</button>
+        </div>
+        <div class="subject-grid" id="subjectGrid"></div>
+        <div id="subjectEmpty" class="empty" style="display:none;"><div class="empty-icon">📖</div><div class="empty-msg">No subjects added yet. Add your first subject!</div></div>
+      </div>
+    </div>
+
+    <!-- ════ PROGRESS ════ -->
+    <div class="page" id="page-progress">
+      <div class="page-header">
+        <div class="flex-between">
+          <div>
+            <div class="page-title">📊 Academic <span>Progress</span></div>
+            <div class="page-sub">Your semester-wise performance tracker</div>
+          </div>
+          <button class="btn btn-accent edit-only" onclick="openModal('addProgressModal')">+ Add Record</button>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <!-- GPA chart -->
+        <div class="card">
+          <div class="card-title"><span class="card-icon">🎯</span> GPA / Percentage Trend</div>
+          <div class="bar-chart" id="gpaChart" style="height:160px;"></div>
+        </div>
+        <div class="card">
+          <div class="card-title"><span class="card-icon">🏆</span> Performance Summary</div>
+          <div id="perfSummary"></div>
+        </div>
+      </div>
+
+      <div class="card mt-20">
+        <div class="card-title"><span class="card-icon">📋</span> Semester Records</div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr>
+              <th>Semester</th><th>Year</th><th>Subjects</th><th>Marks/GPA</th><th>Grade</th><th>Result</th>
+              <th class="edit-only">Action</th>
+            </tr></thead>
+            <tbody id="progressTable"></tbody>
+          </table>
+          <div id="progressEmpty" class="empty" style="display:none;"><div class="empty-icon">📊</div><div class="empty-msg">No academic records yet</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ════ PROJECTS ════ -->
+    <div class="page" id="page-projects">
+      <div class="page-header">
+        <div class="flex-between">
+          <div>
+            <div class="page-title">🚀 My <span>Projects</span></div>
+            <div class="page-sub">Track every build, idea and milestone</div>
+          </div>
+          <button class="btn btn-accent edit-only" onclick="openModal('addProjectModal')">+ New Project</button>
+        </div>
+      </div>
+
+      <div class="grid-2" id="projectsGrid"></div>
+      <div id="projectsEmpty" class="empty" style="display:none;"><div class="empty-icon">🚀</div><div class="empty-msg">No projects yet. Start building!</div></div>
+    </div>
+
+    <!-- ════ NOTES ════ -->
+    <div class="page" id="page-notes">
+      <div class="page-header">
+        <div class="flex-between">
+          <div>
+            <div class="page-title">📝 Home <span>Notes</span></div>
+            <div class="page-sub">Save thoughts, incidents, reminders</div>
+          </div>
+          <button class="btn btn-accent edit-only" onclick="openModal('addNoteModal')">+ New Note</button>
+        </div>
+      </div>
+
+      <div class="notes-grid" id="notesGrid"></div>
+      <div id="notesEmpty" class="empty" style="display:none;"><div class="empty-icon">📝</div><div class="empty-msg">No notes yet. Jot something down!</div></div>
+    </div>
+
+  </div><!-- end content -->
+</div><!-- end app -->
+
+<!-- ══ MODALS ══ -->
+
+<!-- Add Transaction -->
+<div class="modal" id="addTxnModal">
+  <div class="modal-box">
+    <div class="modal-header">
+      <div class="modal-title">💳 Add Transaction</div>
+      <button class="modal-close" onclick="closeModal('addTxnModal')">×</button>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Type</label>
+      <select class="form-select" id="txnType">
+        <option value="expense">Expense</option>
+        <option value="income">Income</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Category</label>
+      <select class="form-select" id="txnCat">
+        <option>🍔 Food</option><option>🚌 Transport</option><option>📚 Education</option>
+        <option>🏥 Health</option><option>🎮 Entertainment</option><option>🛒 Shopping</option>
+        <option>💡 Utilities</option><option>💰 Salary/Income</option><option>🎁 Gift</option><option>📦 Other</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Description</label>
+      <input class="form-input" id="txnDesc" placeholder="What was it for?">
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Amount (Rs.)</label>
+        <input class="form-input" id="txnAmt" type="number" placeholder="0">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Date</label>
+        <input class="form-input" id="txnDate" type="date">
+      </div>
+    </div>
+    <button class="btn btn-accent w-full" onclick="addTransaction()">Add Transaction</button>
+  </div>
+</div>
+
+<!-- Add Subject -->
+<div class="modal" id="addSubjectModal">
+  <div class="modal-box">
+    <div class="modal-header">
+      <div class="modal-title">📖 Add Subject</div>
+      <button class="modal-close" onclick="closeModal('addSubjectModal')">×</button>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Subject Code</label>
+      <input class="form-input" id="subCode" placeholder="e.g. COMP 314">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Subject Name</label>
+      <input class="form-input" id="subName" placeholder="e.g. Data Structures & Algorithms">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Credit Hours</label>
+      <input class="form-input" id="subCredits" type="number" placeholder="3">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Type</label>
+      <select class="form-select" id="subType">
+        <option value="theory">Theory</option>
+        <option value="lab">Lab/Practical</option>
+        <option value="elective">Elective</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Instructor (optional)</label>
+      <input class="form-input" id="subInstructor" placeholder="Teacher name">
+    </div>
+    <button class="btn btn-blue w-full" onclick="addSubject()">Add Subject</button>
+  </div>
+</div>
+
+<!-- Add Progress -->
+<div class="modal" id="addProgressModal">
+  <div class="modal-box">
+    <div class="modal-header">
+      <div class="modal-title">📊 Add Academic Record</div>
+      <button class="modal-close" onclick="closeModal('addProgressModal')">×</button>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Semester</label>
+        <select class="form-select" id="progSem">
+          <option>1st Semester</option><option>2nd Semester</option><option>3rd Semester</option>
+          <option>4th Semester</option><option>5th Semester</option><option>6th Semester</option>
+          <option>7th Semester</option><option>8th Semester</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Academic Year</label>
+        <input class="form-input" id="progYear" placeholder="e.g. 2023-24">
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Number of Subjects</label>
+      <input class="form-input" id="progSubjects" type="number" placeholder="6">
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Marks / GPA</label>
+        <input class="form-input" id="progMarks" placeholder="e.g. 75.5 or 3.5">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Grade</label>
+        <input class="form-input" id="progGrade" placeholder="e.g. A, B+">
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Result</label>
+      <select class="form-select" id="progResult">
+        <option>Pass</option><option>Distinction</option><option>First Division</option>
+        <option>Second Division</option><option>Fail</option><option>Pending</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Notes (optional)</label>
+      <textarea class="form-textarea" id="progNotes" placeholder="Any remarks..." style="min-height:70px;"></textarea>
+    </div>
+    <button class="btn btn-green w-full" onclick="addProgress()">Save Record</button>
+  </div>
+</div>
+
+<!-- Add Project -->
+<div class="modal" id="addProjectModal">
+  <div class="modal-box">
+    <div class="modal-header">
+      <div class="modal-title">🚀 New Project</div>
+      <button class="modal-close" onclick="closeModal('addProjectModal')">×</button>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Project Name</label>
+      <input class="form-input" id="projName" placeholder="Project title">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Description</label>
+      <textarea class="form-textarea" id="projDesc" placeholder="What is this project about?"></textarea>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Technologies / Tags (comma separated)</label>
+      <input class="form-input" id="projTags" placeholder="e.g. React, Node.js, MySQL">
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Completion %</label>
+        <input class="form-input" id="projPct" type="number" min="0" max="100" placeholder="0-100">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Status</label>
+        <select class="form-select" id="projStatus">
+          <option>Pending</option><option>In Progress</option><option>Completed</option><option>On Hold</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Start Date</label>
+      <input class="form-input" id="projStart" type="date">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Included Features (one per line)</label>
+      <textarea class="form-textarea" id="projFeatures" placeholder="User authentication&#10;Dashboard&#10;API integration"></textarea>
+    </div>
+    <button class="btn btn-accent w-full" onclick="addProject()">Create Project</button>
+  </div>
+</div>
+
+<!-- Add Note -->
+<div class="modal" id="addNoteModal">
+  <div class="modal-box">
+    <div class="modal-header">
+      <div class="modal-title">📝 New Note</div>
+      <button class="modal-close" onclick="closeModal('addNoteModal')">×</button>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Title</label>
+      <input class="form-input" id="noteTitle" placeholder="Note title / heading">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Tag</label>
+      <select class="form-select" id="noteTag">
+        <option>🏠 Home</option><option>⚠️ Incident</option><option>💡 Idea</option>
+        <option>🔧 Maintenance</option><option>👨‍👩‍👦 Family</option><option>📦 Other</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Note Color</label>
+      <div class="note-colors" id="noteColorPicker">
+        <div class="color-dot active" style="background:#faf0e0;" data-color="#faf0e0" onclick="pickColor(this)"></div>
+        <div class="color-dot" style="background:#e8f4f8;" data-color="#e8f4f8" onclick="pickColor(this)"></div>
+        <div class="color-dot" style="background:#f0f8e8;" data-color="#f0f8e8" onclick="pickColor(this)"></div>
+        <div class="color-dot" style="background:#f8e8f0;" data-color="#f8e8f0" onclick="pickColor(this)"></div>
+        <div class="color-dot" style="background:#f8f4e0;" data-color="#f8f4e0" onclick="pickColor(this)"></div>
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Content</label>
+      <textarea class="form-textarea" id="noteContent" placeholder="Write your note here..." style="min-height:140px;"></textarea>
+    </div>
+    <button class="btn btn-accent w-full" onclick="addNote()">Save Note</button>
+  </div>
+</div>
+
+<!-- Note View Modal -->
+<div class="modal" id="viewNoteModal">
+  <div class="modal-box">
+    <div class="modal-header">
+      <div class="modal-title" id="viewNoteTitle">Note</div>
+      <button class="modal-close" onclick="closeModal('viewNoteModal')">×</button>
+    </div>
+    <div style="font-size:12px; color:var(--text3); margin-bottom:16px;" id="viewNoteMeta"></div>
+    <div style="line-height:1.7; white-space:pre-wrap; font-size:15px;" id="viewNoteBody"></div>
+    <div class="flex gap-8 mt-16 edit-only" style="margin-top:16px;">
+      <button class="btn btn-danger btn-sm" id="deleteNoteBtn">🗑 Delete</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div id="toast"></div>
+
+<script>
+/* ══════════════════════════════════════
+   STATE & STORAGE
+══════════════════════════════════════ */
+const PASS = 'Ankit99@';
+let isEditMode = false;
+let currentSem = 2;
+let selectedNoteColor = '#faf0e0';
+let viewingNoteId = null;
+let unsavedChanges = false;
+
+const DB = {
+  transactions: [],
+  subjects: {2:[],3:[],4:[],5:[],6:[],7:[],8:[]},
+  progress: [],
+  projects: [],
+  notes: []
+};
+
+/* ── SheetJS CDN loaded in head ── */
+
+async function save() {
+  unsavedChanges = true;
+  updateSaveIndicator(false);
+  try { localStorage.setItem('ankithub_v2', JSON.stringify(DB)); } catch(e){}
+}
+
+/* ── EXPORT TO EXCEL ── */
+function saveToFile() {
+  try {
+    const wb = XLSX.utils.book_new();
+
+    // Sheet 1: Transactions
+    const txnRows = [['ID','Type','Category','Description','Amount','Date']];
+    DB.transactions.forEach(t => txnRows.push([t.id, t.type, t.cat, t.desc, t.amt, t.date]));
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(txnRows), 'Transactions');
+
+    // Sheet 2: Subjects (all sems)
+    const subRows = [['Semester','Code','Name','Credits','Type','Instructor']];
+    for(let i=2;i<=8;i++) {
+      (DB.subjects[i]||[]).forEach(s => subRows.push([i, s.code, s.name, s.credits, s.type, s.instructor]));
+    }
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(subRows), 'Timetable');
+
+    // Sheet 3: Progress
+    const progRows = [['ID','Semester','Year','Subjects','Marks_GPA','Grade','Result','Notes']];
+    DB.progress.forEach(r => progRows.push([r.id, r.sem, r.year, r.subjects, r.marks, r.grade, r.result, r.notes]));
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(progRows), 'Progress');
+
+    // Sheet 4: Projects
+    const projRows = [['ID','Name','Description','Tags','Completion_%','Status','Start_Date','Features']];
+    DB.projects.forEach(p => projRows.push([p.id, p.name, p.desc, (p.tags||[]).join(', '), p.pct, p.status, p.start, (p.features||[]).join(' | ')]));
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(projRows), 'Projects');
+
+    // Sheet 5: Notes
+    const noteRows = [['ID','Title','Tag','Color','Date','Content']];
+    DB.notes.forEach(n => noteRows.push([n.id, n.title, n.tag, n.color, n.date, n.content]));
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(noteRows), 'Notes');
+
+    const fname = 'AnkitHub_Data_' + new Date().toISOString().split('T')[0] + '.xlsx';
+    XLSX.writeFile(wb, fname);
+    unsavedChanges = false;
+    updateSaveIndicator(true);
+    toast('💾 Saved as ' + fname + ' — check your Downloads!');
+  } catch(e) {
+    toast('❌ Error saving: ' + e.message);
+    console.error(e);
+  }
+}
+
+/* ── IMPORT FROM EXCEL ── */
+function loadFromFile() {
+  const input = document.createElement('input');
+  input.type = 'file';
+  input.accept = '.xlsx,.xls';
+  input.onchange = e => {
+    const file = e.target.files[0];
+    if(!file) return;
+    const reader = new FileReader();
+    reader.onload = ev => {
+      try {
+        const wb = XLSX.read(ev.target.result, {type:'array'});
+
+        // Transactions
+        const txnSheet = wb.Sheets['Transactions'];
+        if(txnSheet) {
+          const rows = XLSX.utils.sheet_to_json(txnSheet);
+          DB.transactions = rows.map(r => ({id:r.ID||Date.now(), type:r.Type||'expense', cat:r.Category||'', desc:r.Description||'', amt:parseFloat(r.Amount)||0, date:r.Date||''}));
+        }
+
+        // Subjects
+        const subSheet = wb.Sheets['Timetable'];
+        DB.subjects = {2:[],3:[],4:[],5:[],6:[],7:[],8:[]};
+        if(subSheet) {
+          const rows = XLSX.utils.sheet_to_json(subSheet);
+          rows.forEach(r => {
+            const sem = parseInt(r.Semester);
+            if(sem>=2 && sem<=8) DB.subjects[sem].push({code:r.Code||'', name:r.Name||'', credits:r.Credits||'', type:r.Type||'theory', instructor:r.Instructor||''});
+          });
+        }
+
+        // Progress
+        const progSheet = wb.Sheets['Progress'];
+        if(progSheet) {
+          const rows = XLSX.utils.sheet_to_json(progSheet);
+          DB.progress = rows.map(r => ({id:r.ID||Date.now(), sem:r.Semester||'', year:r.Year||'', subjects:r.Subjects||'', marks:r.Marks_GPA||'', grade:r.Grade||'', result:r.Result||'', notes:r.Notes||''}));
+        }
+
+        // Projects
+        const projSheet = wb.Sheets['Projects'];
+        if(projSheet) {
+          const rows = XLSX.utils.sheet_to_json(projSheet);
+          DB.projects = rows.map(r => ({id:r.ID||Date.now(), name:r.Name||'', desc:r.Description||'', tags:(r.Tags||'').split(',').map(t=>t.trim()).filter(Boolean), pct:parseInt(r['Completion_%'])||0, status:r.Status||'Pending', start:r.Start_Date||'', features:(r.Features||'').split('|').map(f=>f.trim()).filter(Boolean)}));
+        }
+
+        // Notes
+        const noteSheet = wb.Sheets['Notes'];
+        if(noteSheet) {
+          const rows = XLSX.utils.sheet_to_json(noteSheet);
+          DB.notes = rows.map(r => ({id:r.ID||Date.now(), title:r.Title||'', tag:r.Tag||'', color:r.Color||'#faf0e0', date:r.Date||'', content:r.Content||''}));
+        }
+
+        localStorage.setItem('ankithub_v2', JSON.stringify(DB));
+        unsavedChanges = false;
+        updateSaveIndicator(true);
+        renderAll();
+        toast('📂 Excel data loaded successfully!');
+      } catch(err) {
+        toast('❌ Error reading file: ' + err.message);
+        console.error(err);
+      }
+    };
+    reader.readAsArrayBuffer(file);
+  };
+  input.click();
+}
+
+function updateSaveIndicator(saved) {
+  const el = document.getElementById('saveIndicator');
+  if(!el) return;
+  if(saved) { el.textContent='✅ Saved'; el.style.color='var(--green)'; }
+  else { el.textContent='● Unsaved'; el.style.color='var(--yellow)'; }
+}
+
+function load() {
+  try {
+    const d = localStorage.getItem('ankithub_v2');
+    if(d) {
+      const parsed = JSON.parse(d);
+      Object.assign(DB, parsed);
+      for(let i=2;i<=8;i++) { if(!DB.subjects[i]) DB.subjects[i]=[]; }
+    }
+  } catch(e) {}
+}
+
+window.addEventListener('beforeunload', e => {
+  if(unsavedChanges) { e.preventDefault(); e.returnValue=''; }
+});
+
+/* ══════════════════════════════════════
+   AUTH
+══════════════════════════════════════ */
+function showPassModal() {
+  document.getElementById('passModal').classList.add('show');
+  setTimeout(()=>document.getElementById('passInput').focus(),300);
+}
+function closePassModal() {
+  document.getElementById('passModal').classList.remove('show');
+  document.getElementById('passInput').value='';
+  document.getElementById('passError').style.display='none';
+}
+function checkPass() {
+  const v = document.getElementById('passInput').value;
+  if(v === PASS) {
+    closePassModal();
+    enterApp('edit');
+  } else {
+    document.getElementById('passError').style.display='block';
+    document.getElementById('passInput').value='';
+  }
+}
+function enterApp(mode) {
+  isEditMode = (mode==='edit');
+  document.getElementById('lockScreen').classList.add('hidden');
+  document.getElementById('app').classList.add('show');
+  if(isEditMode) {
+    document.body.classList.add('edit-mode');
+    document.getElementById('modeBadge').textContent='EDIT MODE';
+    document.getElementById('modeBadge').className='mode-badge edit';
+  } else {
+    document.body.classList.remove('edit-mode');
+    document.getElementById('modeBadge').textContent='VIEW ONLY';
+    document.getElementById('modeBadge').className='mode-badge view';
+  }
+  // init
+  document.getElementById('dateDisplay').textContent = new Date().toLocaleDateString('en-US',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
+  document.getElementById('txnDate').value = new Date().toISOString().split('T')[0];
+  document.getElementById('projStart').value = new Date().toISOString().split('T')[0];
+  renderAll();
+  // Prompt to load file on edit mode entry
+  if(isEditMode && !fileHandle) {
+    setTimeout(()=>{
+      const hasLocal = localStorage.getItem('ankithub_v2');
+      if(!hasLocal || JSON.parse(hasLocal).transactions.length===0) {
+        if(confirm('📂 Do you have an AnkitHub_Data .xlsx file saved? Click OK to load it.')) loadFromFile();
+      } else {
+        toast('💡 Tip: Click 💾 Save File to store data permanently on your laptop!', 4000);
+      }
+    }, 800);
+  }
+}
+function exitApp() {
+  document.getElementById('app').classList.remove('show');
+  document.getElementById('lockScreen').classList.remove('hidden');
+  document.body.classList.remove('edit-mode');
+  isEditMode=false;
+}
+
+/* ══════════════════════════════════════
+   NAVIGATION
+══════════════════════════════════════ */
+function showPage(id, btn) {
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('page-'+id).classList.add('active');
+  if(btn) btn.classList.add('active');
+  if(id==='timetable') renderTimetable();
+  if(id==='dashboard') renderDashboard();
+}
+
+/* ══════════════════════════════════════
+   MODAL HELPERS
+══════════════════════════════════════ */
+function openModal(id) {
+  if(!isEditMode && id !== 'viewNoteModal') { toast('⚠️ Switch to Edit Mode to make changes'); return; }
+  document.getElementById(id).classList.add('show');
+}
+function closeModal(id) { document.getElementById(id).classList.remove('show'); }
+document.querySelectorAll('.modal').forEach(m => m.addEventListener('click', e => { if(e.target===m) m.classList.remove('show'); }));
+
+/* ══════════════════════════════════════
+   TOAST
+══════════════════════════════════════ */
+function toast(msg, dur=2500) {
+  const el = document.getElementById('toast');
+  el.textContent=msg; el.classList.add('show');
+  setTimeout(()=>el.classList.remove('show'), dur);
+}
+
+/* ══════════════════════════════════════
+   TRANSACTIONS
+══════════════════════════════════════ */
+function addTransaction() {
+  const type=document.getElementById('txnType').value;
+  const cat=document.getElementById('txnCat').value;
+  const desc=document.getElementById('txnDesc').value.trim();
+  const amt=parseFloat(document.getElementById('txnAmt').value);
+  const date=document.getElementById('txnDate').value;
+  if(!desc||!amt||!date) { toast('⚠️ Fill all fields'); return; }
+  DB.transactions.push({id:Date.now(), type, cat, desc, amt, date});
+  DB.transactions.sort((a,b)=>new Date(b.date)-new Date(a.date));
+  save(); renderTransactions(); renderDashboard();
+  document.getElementById('txnDesc').value='';
+  document.getElementById('txnAmt').value='';
+  closeModal('addTxnModal'); toast('✅ Transaction added!');
+}
+
+let txnFilter='all', txnSearch='';
+function filterTxn(f,btn) {
+  txnFilter=f;
+  document.querySelectorAll('.cat-pill').forEach(b=>b.classList.remove('active'));
+  if(btn) btn.classList.add('active');
+  renderTransactions();
+}
+function searchTxn(v) { txnSearch=v.toLowerCase(); renderTransactions(); }
+
+function renderTransactions() {
+  let list = DB.transactions.filter(t=>{
+    if(txnFilter!=='all' && t.type!==txnFilter) return false;
+    if(txnSearch && !t.desc.toLowerCase().includes(txnSearch) && !t.cat.toLowerCase().includes(txnSearch)) return false;
+    return true;
+  });
+  const tbody = document.getElementById('txnTable');
+  const empty = document.getElementById('txnEmpty');
+  tbody.innerHTML='';
+  if(!list.length) { empty.style.display='block'; return; }
+  empty.style.display='none';
+  list.forEach(t=>{
+    const tr=document.createElement('tr');
+    tr.innerHTML=`
+      <td>${t.cat}</td>
+      <td>${t.desc}</td>
+      <td class="text-muted">${t.date}</td>
+      <td><span class="badge ${t.type==='income'?'badge-green':'badge-red'}">${t.type}</span></td>
+      <td class="mono ${t.type==='income'?'':''}"><span style="color:${t.type==='income'?'var(--green)':'var(--red)'}">${t.type==='income'?'+':'-'} Rs. ${t.amt.toLocaleString()}</span></td>
+      ${isEditMode?`<td><button class="btn btn-danger btn-sm" onclick="deleteTxn(${t.id})">🗑</button></td>`:'<td></td>'}
+    `;
+    tbody.appendChild(tr);
+  });
+  // update summary
+  const income=DB.transactions.filter(t=>t.type==='income').reduce((s,t)=>s+t.amt,0);
+  const expense=DB.transactions.filter(t=>t.type==='expense').reduce((s,t)=>s+t.amt,0);
+  document.getElementById('fin-income').textContent='Rs. '+income.toLocaleString();
+  document.getElementById('fin-expense').textContent='Rs. '+expense.toLocaleString();
+  const bal=income-expense;
+  const balEl=document.getElementById('fin-balance');
+  balEl.textContent='Rs. '+Math.abs(bal).toLocaleString()+(bal<0?' (deficit)':'');
+  balEl.className='stat-value '+(bal>=0?'blue':'red');
+}
+function deleteTxn(id) {
+  DB.transactions=DB.transactions.filter(t=>t.id!==id);
+  save(); renderTransactions(); renderDashboard(); toast('🗑 Deleted');
+}
+
+/* ══════════════════════════════════════
+   DASHBOARD
+══════════════════════════════════════ */
+function renderDashboard() {
+  // stats
+  const now=new Date(); const mo=now.getMonth(); const yr=now.getFullYear();
+  const monthTxn=DB.transactions.filter(t=>{const d=new Date(t.date);return d.getMonth()===mo&&d.getFullYear()===yr;});
+  const mInc=monthTxn.filter(t=>t.type==='income').reduce((s,t)=>s+t.amt,0);
+  const mExp=monthTxn.filter(t=>t.type==='expense').reduce((s,t)=>s+t.amt,0);
+  document.getElementById('dash-income').textContent='Rs. '+mInc.toLocaleString();
+  document.getElementById('dash-expenses').textContent='Rs. '+mExp.toLocaleString();
+  document.getElementById('dash-projects').textContent=DB.projects.filter(p=>p.status==='In Progress').length;
+  document.getElementById('dash-notes').textContent=DB.notes.length;
+
+  // alert
+  const totalInc=DB.transactions.filter(t=>t.type==='income').reduce((s,t)=>s+t.amt,0);
+  const totalExp=DB.transactions.filter(t=>t.type==='expense').reduce((s,t)=>s+t.amt,0);
+  const bal=totalInc-totalExp;
+  const alertArea=document.getElementById('alertArea');
+  alertArea.innerHTML='';
+  if(mExp>mInc && mInc>0) {
+    alertArea.innerHTML=`<div class="alert-banner danger"><span class="alert-icon">🚨</span><div class="alert-msg"><strong>Spending Alert!</strong> This month you spent <strong>Rs. ${mExp.toLocaleString()}</strong> but only earned <strong>Rs. ${mInc.toLocaleString()}</strong>. You're overspending by Rs. ${(mExp-mInc).toLocaleString()}!</div></div>`;
+  } else if(mExp > mInc*0.8 && mInc>0) {
+    alertArea.innerHTML=`<div class="alert-banner warning"><span class="alert-icon">⚠️</span><div class="alert-msg"><strong>Caution:</strong> You've used ${Math.round(mExp/mInc*100)}% of your monthly income this month.</div></div>`;
+  } else if(mInc>0) {
+    alertArea.innerHTML=`<div class="alert-banner success"><span class="alert-icon">✅</span><div class="alert-msg"><strong>Great!</strong> Your finances look healthy this month. Saved Rs. ${(mInc-mExp).toLocaleString()} so far.</div></div>`;
+  }
+
+  // Balance
+  document.getElementById('dash-balance').textContent='Rs. '+bal.toLocaleString();
+
+  // Recent transactions
+  const recent=DB.transactions.slice(0,5);
+  const txnList=document.getElementById('dash-txn-list');
+  if(!recent.length) {
+    txnList.innerHTML='<div class="empty"><div class="empty-icon">💳</div><div class="empty-msg">No transactions yet</div></div>';
+  } else {
+    txnList.innerHTML=recent.map(t=>`
+      <div class="txn-item">
+        <div class="txn-left">
+          <div class="txn-icon" style="background:${t.type==='income'?'rgba(58,171,122,0.12)':'rgba(200,80,42,0.12)'};">${t.cat.split(' ')[0]}</div>
+          <div><div class="txn-name">${t.desc}</div><div class="txn-date">${t.date} · ${t.cat.split(' ').slice(1).join(' ')}</div></div>
+        </div>
+        <div class="txn-amt ${t.type}">${t.type==='income'?'+':'-'} Rs. ${t.amt.toLocaleString()}</div>
+      </div>`).join('');
+  }
+
+  // Bar chart — last 6 months expenses
+  const months=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const chartData=[];
+  for(let i=5;i>=0;i--) {
+    const d=new Date(yr,mo-i,1);
+    const m=d.getMonth(); const y=d.getFullYear();
+    const exp=DB.transactions.filter(t=>{const td=new Date(t.date);return td.getMonth()===m&&td.getFullYear()===y&&t.type==='expense';}).reduce((s,t)=>s+t.amt,0);
+    chartData.push({label:months[m], val:exp});
+  }
+  renderBarChart('spendChart', chartData, 'var(--accent)');
+
+  // project snapshot
+  const projList=document.getElementById('dash-projects-list');
+  if(!DB.projects.length) {
+    projList.innerHTML='<div class="empty"><div class="empty-icon">📁</div><div class="empty-msg">No projects yet</div></div>';
+  } else {
+    projList.innerHTML=`<div style="display:flex;flex-direction:column;gap:12px;">${DB.projects.slice(0,4).map(p=>`
+      <div style="display:flex;align-items:center;gap:12px;">
+        <div style="flex:1">
+          <div style="display:flex;justify-content:space-between;margin-bottom:4px;">
+            <span style="font-weight:500;font-size:14px;">${p.name}</span>
+            <span class="badge ${statusColor(p.status)}">${p.status}</span>
+          </div>
+          <div class="progress-bar"><div class="progress-fill ${pctColor(p.pct)}" style="width:${p.pct}%"></div></div>
+        </div>
+        <span class="mono" style="font-size:13px;color:var(--text2);width:40px;text-align:right">${p.pct}%</span>
+      </div>`).join('')}</div>`;
+  }
+}
+
+function renderBarChart(id, data, color) {
+  const max=Math.max(...data.map(d=>d.val),1);
+  const el=document.getElementById(id);
+  if(!el) return;
+  el.innerHTML=data.map(d=>`
+    <div class="bar-item" style="height:100%;">
+      <div class="bar" data-val="Rs.${d.val.toLocaleString()}"
+        style="height:${Math.max((d.val/max)*100,4)}%;background:${color};opacity:${d.val?1:0.2};"></div>
+      <div class="bar-label">${d.label}</div>
+    </div>`).join('');
+}
+
+/* ══════════════════════════════════════
+   TIMETABLE
+══════════════════════════════════════ */
+function renderSemTabs() {
+  const tabs=document.getElementById('semTabs');
+  tabs.innerHTML='';
+  for(let i=2;i<=8;i++) {
+    const btn=document.createElement('button');
+    btn.className='sem-tab'+(i===currentSem?' active':'');
+    btn.textContent=`Sem ${i}`;
+    btn.onclick=()=>{currentSem=i; document.querySelectorAll('.sem-tab').forEach(b=>b.classList.remove('active')); btn.classList.add('active'); renderTimetable();};
+    tabs.appendChild(btn);
+  }
+}
+function renderTimetable() {
+  renderSemTabs();
+  document.getElementById('semTitle').textContent=`Semester ${currentSem} Subjects`;
+  const subs=DB.subjects[currentSem]||[];
+  const grid=document.getElementById('subjectGrid');
+  const empty=document.getElementById('subjectEmpty');
+  grid.innerHTML='';
+  if(!subs.length) { empty.style.display='block'; return; }
+  empty.style.display='none';
+  subs.forEach((s,i)=>{
+    const div=document.createElement('div');
+    div.className=`subject-card ${s.type}`;
+    div.innerHTML=`
+      <div class="subject-code">${s.code}</div>
+      <div class="subject-name">${s.name}</div>
+      <div class="subject-meta">
+        <span class="badge ${s.type==='theory'?'badge-blue':s.type==='lab'?'badge-green':'badge-purple'}">${s.type}</span>
+        ${s.credits?`<span class="badge badge-yellow">${s.credits} cr</span>`:''}
+        ${s.instructor?`<span class="text-xs text-muted">👤 ${s.instructor}</span>`:''}
+        ${isEditMode?`<button class="btn btn-danger btn-sm" style="margin-left:auto" onclick="deleteSub(${currentSem},${i})">🗑</button>`:''}
+      </div>`;
+    grid.appendChild(div);
+  });
+}
+function openAddSubjectModal() { openModal('addSubjectModal'); }
+function addSubject() {
+  const code=document.getElementById('subCode').value.trim();
+  const name=document.getElementById('subName').value.trim();
+  const credits=document.getElementById('subCredits').value;
+  const type=document.getElementById('subType').value;
+  const instructor=document.getElementById('subInstructor').value.trim();
+  if(!name) { toast('⚠️ Subject name required'); return; }
+  if(!DB.subjects[currentSem]) DB.subjects[currentSem]=[];
+  DB.subjects[currentSem].push({code,name,credits,type,instructor});
+  save(); renderTimetable(); closeModal('addSubjectModal');
+  document.getElementById('subCode').value='';
+  document.getElementById('subName').value='';
+  document.getElementById('subCredits').value='';
+  document.getElementById('subInstructor').value='';
+  toast('✅ Subject added!');
+}
+function deleteSub(sem,idx) {
+  DB.subjects[sem].splice(idx,1); save(); renderTimetable(); toast('🗑 Removed');
+}
+
+/* ══════════════════════════════════════
+   PROGRESS
+══════════════════════════════════════ */
+function addProgress() {
+  const sem=document.getElementById('progSem').value;
+  const year=document.getElementById('progYear').value.trim();
+  const subjects=document.getElementById('progSubjects').value;
+  const marks=document.getElementById('progMarks').value.trim();
+  const grade=document.getElementById('progGrade').value.trim();
+  const result=document.getElementById('progResult').value;
+  const notes=document.getElementById('progNotes').value.trim();
+  if(!marks) { toast('⚠️ Marks/GPA required'); return; }
+  DB.progress.push({id:Date.now(),sem,year,subjects,marks,grade,result,notes});
+  save(); renderProgress(); closeModal('addProgressModal');
+  ['progYear','progSubjects','progMarks','progGrade','progNotes'].forEach(id=>document.getElementById(id).value='');
+  toast('✅ Record saved!');
+}
+function renderProgress() {
+  const tbody=document.getElementById('progressTable');
+  const empty=document.getElementById('progressEmpty');
+  tbody.innerHTML='';
+  if(!DB.progress.length) { empty.style.display='block'; }
+  else {
+    empty.style.display='none';
+    DB.progress.forEach(r=>{
+      const tr=document.createElement('tr');
+      const resColor=r.result==='Pass'||r.result==='Distinction'||r.result==='First Division'?'badge-green':r.result==='Fail'?'badge-red':'badge-yellow';
+      tr.innerHTML=`
+        <td><strong>${r.sem}</strong></td><td>${r.year||'—'}</td><td>${r.subjects||'—'}</td>
+        <td class="mono">${r.marks}</td><td>${r.grade||'—'}</td>
+        <td><span class="badge ${resColor}">${r.result}</span></td>
+        ${isEditMode?`<td><button class="btn btn-danger btn-sm" onclick="deleteProgress(${r.id})">🗑</button></td>`:'<td></td>'}`;
+      tbody.appendChild(tr);
+    });
+  }
+  // GPA chart
+  const gpaData=DB.progress.map(r=>({label:r.sem.replace(' Semester','').replace('th','').replace('st','').replace('nd','').replace('rd','')+' Sem',val:parseFloat(r.marks)||0}));
+  if(gpaData.length) renderBarChart('gpaChart',gpaData,'var(--blue)');
+
+  // summary
+  const perfEl=document.getElementById('perfSummary');
+  if(!DB.progress.length) { perfEl.innerHTML='<div class="empty" style="padding:30px 0;"><div class="empty-icon">📊</div><div class="empty-msg">Add records to see summary</div></div>'; return; }
+  const avg=(DB.progress.reduce((s,r)=>s+parseFloat(r.marks||0),0)/DB.progress.length).toFixed(2);
+  const best=DB.progress.reduce((a,b)=>parseFloat(a.marks)>parseFloat(b.marks)?a:b);
+  perfEl.innerHTML=`
+    <div style="display:flex;flex-direction:column;gap:12px;">
+      <div class="flex-between"><span class="text-muted">Total Semesters</span><span class="bold">${DB.progress.length}</span></div>
+      <div class="flex-between"><span class="text-muted">Average Marks/GPA</span><span class="bold mono">${avg}</span></div>
+      <div class="flex-between"><span class="text-muted">Best Semester</span><span class="bold">${best.sem}</span></div>
+      <div class="flex-between"><span class="text-muted">Best Score</span><span class="bold mono" style="color:var(--green)">${best.marks}</span></div>
+      ${DB.progress.length>0?`<div class="flex-between"><span class="text-muted">Latest Result</span><span><span class="badge badge-green">${DB.progress[DB.progress.length-1].result}</span></span></div>`:''}
+    </div>`;
+}
+function deleteProgress(id) { DB.progress=DB.progress.filter(r=>r.id!==id); save(); renderProgress(); toast('🗑 Deleted'); }
+
+/* ══════════════════════════════════════
+   PROJECTS
+══════════════════════════════════════ */
+function addProject() {
+  const name=document.getElementById('projName').value.trim();
+  const desc=document.getElementById('projDesc').value.trim();
+  const tags=document.getElementById('projTags').value.split(',').map(t=>t.trim()).filter(Boolean);
+  const pct=parseInt(document.getElementById('projPct').value)||0;
+  const status=document.getElementById('projStatus').value;
+  const start=document.getElementById('projStart').value;
+  const features=document.getElementById('projFeatures').value.split('\n').filter(f=>f.trim());
+  if(!name) { toast('⚠️ Project name required'); return; }
+  DB.projects.push({id:Date.now(),name,desc,tags,pct,status,start,features});
+  save(); renderProjects(); closeModal('addProjectModal');
+  ['projName','projDesc','projTags','projPct','projFeatures'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('projPct').value='';
+  toast('✅ Project created!');
+}
+function renderProjects() {
+  const grid=document.getElementById('projectsGrid');
+  const empty=document.getElementById('projectsEmpty');
+  grid.innerHTML='';
+  if(!DB.projects.length) { empty.style.display='block'; return; }
+  empty.style.display='none';
+  DB.projects.forEach(p=>{
+    const div=document.createElement('div');
+    div.className='project-card';
+    div.innerHTML=`
+      <div class="project-top">
+        <div>
+          <div class="project-name">${p.name}</div>
+          <div style="margin-top:6px;"><span class="badge ${statusColor(p.status)}">${p.status}</span></div>
+        </div>
+        <div class="project-percent">${p.pct}%</div>
+      </div>
+      <div class="project-desc">${p.desc||'No description'}</div>
+      <div class="progress-bar" style="margin-bottom:14px;"><div class="progress-fill ${pctColor(p.pct)}" style="width:${p.pct}%"></div></div>
+      ${p.tags.length?`<div class="project-tags">${p.tags.map(t=>`<span class="badge badge-blue">${t}</span>`).join('')}</div>`:''}
+      ${p.features&&p.features.length?`<div style="margin-bottom:14px;"><div class="text-xs text-muted bold" style="margin-bottom:8px;letter-spacing:0.5px;text-transform:uppercase;">Features</div>${p.features.map(f=>`<div style="font-size:13px;padding:4px 0;border-bottom:1px solid var(--border);color:var(--text2);">✓ ${f}</div>`).join('')}</div>`:''}
+      <div class="project-footer">
+        <span class="text-xs text-muted">${p.start?'Started: '+p.start:''}</span>
+        ${isEditMode?`<div class="flex gap-8"><button class="btn btn-ghost btn-sm" onclick="editProjPct(${p.id})">Update %</button><button class="btn btn-danger btn-sm" onclick="deleteProject(${p.id})">🗑</button></div>`:''}
+      </div>`;
+    grid.appendChild(div);
+  });
+}
+function editProjPct(id) {
+  const p=DB.projects.find(x=>x.id===id);
+  if(!p) return;
+  const v=prompt(`Update completion for "${p.name}" (0-100):`, p.pct);
+  if(v===null) return;
+  const n=Math.min(100,Math.max(0,parseInt(v)||0));
+  p.pct=n;
+  const newStatus=prompt(`Update status? (Pending/In Progress/Completed/On Hold):`,p.status);
+  if(newStatus) p.status=newStatus;
+  save(); renderProjects(); renderDashboard(); toast('✅ Updated!');
+}
+function deleteProject(id) { DB.projects=DB.projects.filter(p=>p.id!==id); save(); renderProjects(); renderDashboard(); toast('🗑 Deleted'); }
+
+function statusColor(s) {
+  if(s==='Completed') return 'badge-green';
+  if(s==='In Progress') return 'badge-blue';
+  if(s==='Pending') return 'badge-yellow';
+  return 'badge-purple';
+}
+function pctColor(p) {
+  if(p>=80) return 'green';
+  if(p>=50) return 'blue';
+  if(p>=20) return 'yellow';
+  return 'red';
+}
+
+/* ══════════════════════════════════════
+   NOTES
+══════════════════════════════════════ */
+function pickColor(el) {
+  document.querySelectorAll('.color-dot').forEach(d=>d.classList.remove('active'));
+  el.classList.add('active');
+  selectedNoteColor=el.dataset.color;
+}
+function addNote() {
+  const title=document.getElementById('noteTitle').value.trim();
+  const tag=document.getElementById('noteTag').value;
+  const content=document.getElementById('noteContent').value.trim();
+  if(!title||!content) { toast('⚠️ Title and content required'); return; }
+  DB.notes.unshift({id:Date.now(),title,tag,content,color:selectedNoteColor,date:new Date().toLocaleDateString('en-US',{year:'numeric',month:'short',day:'numeric'})});
+  save(); renderNotes(); closeModal('addNoteModal');
+  document.getElementById('noteTitle').value='';
+  document.getElementById('noteContent').value='';
+  toast('✅ Note saved!');
+}
+function renderNotes() {
+  const grid=document.getElementById('notesGrid');
+  const empty=document.getElementById('notesEmpty');
+  grid.innerHTML='';
+  if(!DB.notes.length) { empty.style.display='block'; return; }
+  empty.style.display='none';
+  DB.notes.forEach(n=>{
+    const div=document.createElement('div');
+    div.className='note-card';
+    div.style.background=n.color||'var(--card)';
+    div.innerHTML=`
+      <div class="note-date">${n.date}</div>
+      <div class="note-title">${n.title}</div>
+      <div class="note-preview">${n.content.substring(0,120)}${n.content.length>120?'…':''}</div>
+      <div class="note-tag"><span class="badge badge-purple" style="font-size:11px;">${n.tag}</span></div>`;
+    div.onclick=()=>viewNote(n.id);
+    grid.appendChild(div);
+  });
+}
+function viewNote(id) {
+  const n=DB.notes.find(x=>x.id===id);
+  if(!n) return;
+  viewingNoteId=id;
+  document.getElementById('viewNoteTitle').textContent=n.title;
+  document.getElementById('viewNoteMeta').textContent=n.date+' · '+n.tag;
+  document.getElementById('viewNoteBody').textContent=n.content;
+  document.getElementById('deleteNoteBtn').onclick=()=>deleteNote(id);
+  document.getElementById('viewNoteModal').classList.add('show');
+}
+function deleteNote(id) {
+  DB.notes=DB.notes.filter(n=>n.id!==id);
+  save(); renderNotes(); closeModal('viewNoteModal'); toast('🗑 Note deleted');
+}
+
+/* ══════════════════════════════════════
+   RENDER ALL
+══════════════════════════════════════ */
+function renderAll() {
+  renderDashboard();
+  renderTransactions();
+  renderTimetable();
+  renderProgress();
+  renderProjects();
+  renderNotes();
+}
+
+/* ══════════════════════════════════════
+   INIT
+══════════════════════════════════════ */
+load();
+// Set today's date in inputs
+window.addEventListener('load', () => {
+  const today = new Date().toISOString().split('T')[0];
+  const dateFields = ['txnDate','projStart'];
+  dateFields.forEach(f => { const el=document.getElementById(f); if(el) el.value=today; });
+});
+</script>
+</body>
+</html>
